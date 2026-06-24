@@ -27,33 +27,29 @@
     <div class="menu-divider"></div>
     <a href="https://wiki.gtnewhorizons.com/wiki/CropsNH" target="_blank" rel="noopener" class="menu-item menu-link">Wiki</a>
     <div class="menu-divider"></div>
-    <div class="menu-version">v1.0</div>
+    <div class="menu-version">v2.0</div>
   </div>
 </div>
 
-<div id="progress">
-  <div class="pc" data-ptab="food"><div class="pl">Food</div><div class="pt"><div class="pf food" id="pf-food"></div></div><div class="pn food"><strong id="pn-food">0</strong><span class="of">/ <span id="pt-food">0</span></span><span class="pct" id="pp-food">0%</span></div></div>
-  <div class="pc" data-ptab="industrial"><div class="pl">Industrial</div><div class="pt"><div class="pf industrial" id="pf-industrial"></div></div><div class="pn industrial"><strong id="pn-industrial">0</strong><span class="of">/ <span id="pt-industrial">0</span></span><span class="pct" id="pp-industrial">0%</span></div></div>
-  <div class="pc" data-ptab="flowers"><div class="pl">Flowers</div><div class="pt"><div class="pf flowers" id="pf-flowers"></div></div><div class="pn flowers"><strong id="pn-flowers">0</strong><span class="of">/ <span id="pt-flowers">0</span></span><span class="pct" id="pp-flowers">0%</span></div></div>
-  <div class="pc" data-ptab="bonsai"><div class="pl">Bonsai</div><div class="pt"><div class="pf bonsai" id="pf-bonsai"></div></div><div class="pn bonsai"><strong id="pn-bonsai">0</strong><span class="of">/ <span id="pt-bonsai">0</span></span><span class="pct" id="pp-bonsai">0%</span></div></div>
-  <div class="pc" data-ptab="stone"><div class="pl">Stone</div><div class="pt"><div class="pf stone" id="pf-stone"></div></div><div class="pn stone"><strong id="pn-stone">0</strong><span class="of">/ <span id="pt-stone">0</span></span><span class="pct" id="pp-stone">0%</span></div></div>
-  <div class="pc" data-ptab="ore"><div class="pl">Ore & Gem</div><div class="pt"><div class="pf ore" id="pf-ore"></div></div><div class="pn ore"><strong id="pn-ore">0</strong><span class="of">/ <span id="pt-ore">0</span></span><span class="pct" id="pp-ore">0%</span></div></div>
-  <div class="pc" data-ptab="nether"><div class="pl">Nether</div><div class="pt"><div class="pf nether" id="pf-nether"></div></div><div class="pn nether"><strong id="pn-nether">0</strong><span class="of">/ <span id="pt-nether">0</span></span><span class="pct" id="pp-nether">0%</span></div></div>
-  <div class="pc" data-ptab="magic"><div class="pl">Magic</div><div class="pt"><div class="pf magic" id="pf-magic"></div></div><div class="pn magic"><strong id="pn-magic">0</strong><span class="of">/ <span id="pt-magic">0</span></span><span class="pct" id="pp-magic">0%</span></div></div>
-  <div class="ptotal"><div class="ptnum" id="total-pct">0%</div><div class="ptcount" id="total-count">0 / 0</div><div class="ptlbl">Overall</div></div>
-</div>
-
 <div id="controls">
-  <div class="sw"><span class="si">⌕</span><input type="text" id="search" placeholder="Search all crops…" autocomplete="off"></div>
+  <div class="sw"><span class="si">⌕</span><input type="text" id="search" placeholder="Search crops, outputs, biomes…" autocomplete="off"></div>
   <div class="fg">
     <button class="fb on" data-f="all">All</button>
     <button class="fb" data-f="found">Done</button>
     <button class="fb" data-f="missing">Todo</button>
   </div>
+  <div class="tier-fg" id="tier-fg"></div>
+  <div class="overall-stat">
+    <div class="overall-bar-track"><div class="overall-bar-fill" id="total-bar"></div></div>
+    <div class="overall-numbers">
+      <span class="overall-pct" id="total-pct">0%</span>
+      <span class="overall-count" id="total-count">0 / 0</span>
+    </div>
+  </div>
   <input type="file" id="file-input" accept=".json" style="display:none">
 </div>
 
-<div id="search-banner"><span class="sb-icon">⌕</span><span class="sb-text">Searching across all categories</span><button class="sb-clear" id="sb-clear">Clear search</button></div>
+<div id="search-banner"><span class="sb-icon">⌕</span><span class="sb-text">Searching across all pools</span><button class="sb-clear" id="sb-clear">Clear search</button></div>
 
 <div id="content"></div>
 <div id="footer">Click a crop to mark it as done · Auto-saved in browser</div>

@@ -12,6 +12,9 @@ TEMP/
 # Wiki reference (local only)
 wiki.md
 
+# Planning docs (local only)
+REDESIGN.md
+
 # Editor
 .vscode/
 .idea/

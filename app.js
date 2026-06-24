@@ -1,6 +1,6 @@
-// ── VERSION ──
-window.CROPS_VERSION = 'v1.0';
-const DATA_VERSION = '1';
+// ── VERSION ──────────────────────────────────────────────────────────────────
+window.CROPS_VERSION = 'v2.0';
+const DATA_VERSION = '2';
 const LS_KEY = 'cropsnh_v1';
 const DATES_KEY = 'cropsnh_dates_v1';
 
@@ -15,78 +15,131 @@ const DATA = RAW_DATA.map((item, i) => ({ ...item, id: i }));
 let found = new Set(JSON.parse(localStorage.getItem(LS_KEY) || '[]'));
 let foundDates = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
 
-const TABS = ['food', 'industrial', 'flowers', 'bonsai', 'stone', 'ore', 'nether', 'magic'];
-let activeTab = 'food', activeFilter = 'all', searchVal = '';
+let activeFilter = 'all', searchVal = '', activeTier = 'all';
 
 function save() {
   localStorage.setItem(LS_KEY, JSON.stringify([...found]));
   localStorage.setItem(DATES_KEY, JSON.stringify(foundDates));
 }
 
-// ── TIER FILTER BUTTONS (removed — tiers are now accordion sections) ──
+// ── POOL HELPERS ─────────────────────────────────────────────────────────────
 
-// ── BUILD UI ─────────────────────────────────────────
+// Title-case a camelCase pool id  e.g. "oreBerry" → "Ore Berry"
+function poolLabel(id) {
+  return id
+    .replace(/([A-Z])/g, ' $1')
+    .replace(/^./, s => s.toUpperCase())
+    .trim();
+}
+
+// Build the ordered list of pool ids to render.
+// Each pool must have ≥2 members. "Uncategorized" appended at end.
+function buildPoolList() {
+  const counts = {};
+  DATA.forEach(item => {
+    (item.pools || []).forEach(p => {
+      counts[p] = (counts[p] || 0) + 1;
+    });
+  });
+  const valid = Object.keys(counts)
+    .filter(p => counts[p] >= 2)
+    .sort((a, b) => a.localeCompare(b));
+  return valid;
+}
+
+// ── TIER FILTER BUTTONS ───────────────────────────────────────────────────────
+function buildTierButtons() {
+  const tiers = [...new Set(DATA.map(d => d.tier))].sort((a, b) => a - b);
+  const fg = document.getElementById('tier-fg');
+  fg.innerHTML = '<button class="fb on" data-tier="all">All Tiers</button>';
+  tiers.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'fb';
+    btn.dataset.tier = t;
+    btn.textContent = 'T' + t;
+    fg.appendChild(btn);
+  });
+  fg.addEventListener('click', e => {
+    const btn = e.target.closest('[data-tier]');
+    if (!btn) return;
+    fg.querySelectorAll('.fb').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    activeTier = btn.dataset.tier === 'all' ? 'all' : +btn.dataset.tier;
+    applyFilter();
+  });
+}
+
+// ── BUILD UI ──────────────────────────────────────────────────────────────────
 function buildUI() {
   const content = document.getElementById('content');
   content.innerHTML = '';
 
-  // Group by tab + tier
-  const groupMap = new Map();
-  DATA.forEach(item => {
-    const key = item.tab + '||' + item.tier;
-    if (!groupMap.has(key)) groupMap.set(key, { tab: item.tab, tier: item.tier, label: 'Tier ' + item.tier, items: [] });
-    groupMap.get(key).items.push(item);
+  const validPools = buildPoolList();
+
+  // Build set of crop IDs that appear in at least one valid pool
+  const categorised = new Set();
+  validPools.forEach(pool => {
+    DATA.forEach(item => {
+      if ((item.pools || []).includes(pool)) categorised.add(item.id);
+    });
   });
 
-  const groups = Array.from(groupMap.values());
-  groups.sort((a, b) => TABS.indexOf(a.tab) - TABS.indexOf(b.tab) || a.tier - b.tier);
-
-  groups.forEach(group => {
-    const sec = document.createElement('div');
-    sec.className = 'section open';
-    sec.dataset.tab = group.tab;
-    sec.dataset.tier = group.tier;
-
-    // Search-mode divider pill
-    const divider = document.createElement('div');
-    divider.className = 'search-divider';
-    divider.innerHTML = `<div class="sdline"></div><span class="sdpill ${group.tab}">${group.label}</span><div class="sdline"></div>`;
-    divider.style.display = 'none';
-    sec.appendChild(divider);
-
-    // Section header with collapse toggle
-    const hdr = document.createElement('div');
-    hdr.className = 'sh';
-    hdr.innerHTML = `<span class="sarrow">▶</span><span class="sname">${group.label}</span><div class="strack"><div class="sfill"></div></div><span class="sstat">0 / ${group.items.length}</span>`;
-    hdr.addEventListener('click', () => sec.classList.toggle('open'));
-    sec.appendChild(hdr);
-
-    const body = document.createElement('div');
-    body.className = 'sbody';
-    const grid = document.createElement('div');
-    grid.className = 'grid';
-
-    // Sort items by name within each tier section
-    [...group.items]
-      .sort((a, b) => a.n.localeCompare(b.n))
-      .forEach(item => grid.appendChild(createCard(item, sec)));
-
-    body.appendChild(grid);
-    sec.appendChild(body);
-    content.appendChild(sec);
+  // Render pool accordions
+  validPools.forEach(pool => {
+    const members = DATA.filter(item => (item.pools || []).includes(pool))
+      .sort((a, b) => a.tier - b.tier || a.n.localeCompare(b.n));
+    if (members.length < 2) return;
+    content.appendChild(buildSection(pool, poolLabel(pool), members, false));
   });
+
+  // Render Uncategorized accordion
+  const uncategorised = DATA.filter(item => !categorised.has(item.id))
+    .sort((a, b) => a.tier - b.tier || a.n.localeCompare(b.n));
+  if (uncategorised.length > 0) {
+    content.appendChild(buildSection('uncategorized', 'Uncategorized', uncategorised, false));
+  }
 
   updateAllStats();
   document.querySelectorAll('.section').forEach(s => updateSectionStat(s));
-  showTab(activeTab);
 }
 
+function buildSection(poolId, label, members, openByDefault) {
+  const sec = document.createElement('div');
+  sec.className = 'section' + (openByDefault ? ' open' : '');
+  sec.dataset.pool = poolId;
+
+  // Search divider pill
+  const divider = document.createElement('div');
+  divider.className = 'search-divider';
+  divider.innerHTML = `<div class="sdline"></div><span class="sdpill">${label}</span><div class="sdline"></div>`;
+  divider.style.display = 'none';
+  sec.appendChild(divider);
+
+  // Header
+  const hdr = document.createElement('div');
+  hdr.className = 'sh';
+  hdr.innerHTML = `<span class="sarrow">▶</span><span class="sname">${label}</span><div class="strack"><div class="sfill"></div></div><span class="sstat">0 / ${members.length}</span>`;
+  hdr.addEventListener('click', () => sec.classList.toggle('open'));
+  sec.appendChild(hdr);
+
+  // Body + grid
+  const body = document.createElement('div');
+  body.className = 'sbody';
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  members.forEach(item => grid.appendChild(createCard(item, sec)));
+  body.appendChild(grid);
+  sec.appendChild(body);
+
+  return sec;
+}
+
+// ── CARD ──────────────────────────────────────────────────────────────────────
 function createCard(item, sec) {
   const card = document.createElement('div');
   card.className = `card${found.has(item.id) ? ' found' : ''}`;
   card.dataset.id = item.id;
   card.dataset.name = item.n.toLowerCase();
-  card.dataset.tab = item.tab;
   card.dataset.tier = item.tier;
 
   const soilClass = {
@@ -94,23 +147,25 @@ function createCard(item, sec) {
     'Sand':'sand','Soulsand':'soulsand','Sand+Dirt':'sanddirt','Graveyard':'graveyard',
     'Thaum Logs':'thaumlogs','Dirt+Slimy':'dirtslimy','Brick':'brick'
   }[item.soil] || 'stone';
-  const soilTag = `<span class="tag soil soil-${soilClass}">${item.soil}</span>`;
-  const outputTag = item.output.split('/').map(o => `<span class="tag output">${o.trim()}</span>`).join('');
-  const msbTag = item.msb && item.msb !== 'None' ? `<span class="tag msb">${item.msb}</span>` : '';
-  const prefsTag = item.prefs ? `<span class="tag prefs">${item.prefs}</span>` : '';
-  const dateStr = foundDates[item.id] ? `<div class="cd">${formatDate(foundDates[item.id])}</div>` : '';
+
+  const tierTag    = `<span class="tag tier-tag">T${item.tier}</span>`;
+  const soilTag    = `<span class="tag soil soil-${soilClass}">${item.soil}</span>`;
+  const outputTags = item.output.split('/').map(o => `<span class="tag output">${o.trim()}</span>`).join('');
+  const msbTag     = item.msb && item.msb !== 'None' ? `<span class="tag msb">${item.msb}</span>` : '';
+  const prefsTag   = item.prefs ? `<span class="tag prefs">${item.prefs}</span>` : '';
+  const dateStr    = foundDates[item.id] ? `<div class="cd">${formatDate(foundDates[item.id])}</div>` : '';
 
   card.innerHTML = `
     <div class="dot"></div>
     <div class="ci">
       <div class="cn">${item.n}</div>
-      <div class="tags">${soilTag}${msbTag}</div>
-      <div class="tags output-row">${outputTag}</div>
+      <div class="tags">${tierTag}${soilTag}${msbTag}</div>
+      <div class="tags output-row">${outputTags}</div>
       <div class="tags prefs-row">${prefsTag}</div>
     </div>
     ${dateStr}`;
 
-  card.addEventListener('click', () => toggleItem(item.id, card, sec));
+  card.addEventListener('click', () => toggleItem(item.id, sec));
   return card;
 }
 
@@ -119,90 +174,84 @@ function formatDate(ts) {
   return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getFullYear()).slice(-2)}`;
 }
 
-function toggleItem(id, card, sec) {
+// ── TOGGLE — syncs ALL cards with same id across all sections ─────────────────
+function toggleItem(id, originSec) {
   if (found.has(id)) {
     found.delete(id);
     delete foundDates[id];
-    card.classList.remove('found');
-    card.querySelector('.cd')?.remove();
   } else {
     found.add(id);
     foundDates[id] = Date.now();
-    card.classList.add('found');
-    let dateEl = card.querySelector('.cd');
-    if (!dateEl) { dateEl = document.createElement('div'); dateEl.className = 'cd'; card.appendChild(dateEl); }
-    dateEl.textContent = formatDate(foundDates[id]);
   }
   save();
-  updateSectionStat(sec);
+
+  // Update every card with this id across all sections
+  document.querySelectorAll(`.card[data-id="${id}"]`).forEach(card => {
+    const isFnd = found.has(id);
+    card.classList.toggle('found', isFnd);
+    let dateEl = card.querySelector('.cd');
+    if (isFnd) {
+      if (!dateEl) { dateEl = document.createElement('div'); dateEl.className = 'cd'; card.appendChild(dateEl); }
+      dateEl.textContent = formatDate(foundDates[id]);
+    } else {
+      dateEl?.remove();
+    }
+  });
+
+  // Update stats for all sections that contain this crop
+  document.querySelectorAll('.section').forEach(sec => {
+    if (sec.querySelector(`.card[data-id="${id}"]`)) updateSectionStat(sec);
+  });
   updateAllStats();
 }
 
+// ── STATS ─────────────────────────────────────────────────────────────────────
 function updateSectionStat(sec) {
   const cards = sec.querySelectorAll('.card');
-  const got = sec.querySelectorAll('.card.found').length;
+  // Count unique IDs to avoid double-counting (each card in this section is unique per pool)
   const total = cards.length;
+  const got   = [...cards].filter(c => found.has(+c.dataset.id)).length;
   sec.querySelector('.sfill').style.width = (total ? got / total * 100 : 0) + '%';
   sec.querySelector('.sstat').textContent = `${got} / ${total}`;
 }
 
 function updateAllStats() {
-  let grand = 0, grandT = 0;
-  TABS.forEach(tab => {
-    const items = DATA.filter(d => d.tab === tab);
-    const tot = items.length;
-    const got = items.filter(d => found.has(d.id)).length;
-    const pct = tot ? Math.round(got / tot * 100) : 0;
-    document.getElementById(`pn-${tab}`).textContent = got;
-    document.getElementById(`pt-${tab}`).textContent = tot;
-    document.getElementById(`pp-${tab}`).textContent = pct + '%';
-    document.getElementById(`pf-${tab}`).style.width = pct + '%';
-    grand += got; grandT += tot;
-  });
-  document.getElementById('total-pct').textContent = grandT ? Math.round(grand / grandT * 100) + '%' : '0%';
-  document.getElementById('total-count').textContent = grand + ' / ' + grandT;
+  const total = DATA.length;
+  const got   = DATA.filter(d => found.has(d.id)).length;
+  const pct   = total ? Math.round(got / total * 100) : 0;
+  document.getElementById('total-pct').textContent   = pct + '%';
+  document.getElementById('total-count').textContent = `${got} / ${total}`;
+  document.getElementById('total-bar').style.width   = pct + '%';
 }
 
-function showTab(tab) {
-  activeTab = tab;
-  document.querySelectorAll('.pc[data-ptab]').forEach(el =>
-    el.classList.toggle('active', el.dataset.ptab === tab));
-  applyFilter();
-}
-
+// ── FILTER ────────────────────────────────────────────────────────────────────
 function applyFilter() {
   const q = searchVal.toLowerCase().trim();
   const searching = q.length > 0;
   document.body.classList.toggle('searching', searching);
 
   document.querySelectorAll('.section').forEach(sec => {
-    const secTab = sec.dataset.tab;
     const divider = sec.querySelector('.search-divider');
-    if (!searching && secTab !== activeTab) {
-      sec.classList.add('empty');
-      if (divider) divider.style.display = 'none';
-      return;
-    }
-    sec.classList.remove('empty');
-
     let anyVisible = false;
-    sec.querySelectorAll('.card').forEach(card => {
-      const isFnd = found.has(+card.dataset.id);
-      const nameMatch = !q || card.dataset.name.includes(q);
 
-      // Check output/soil for search too
-      const itemId = +card.dataset.id;
-      const item = DATA[itemId];
-      const extraMatch = q && (
+    sec.querySelectorAll('.card').forEach(card => {
+      const id     = +card.dataset.id;
+      const item   = DATA[id];
+      const isFnd  = found.has(id);
+      const tier   = +card.dataset.tier;
+
+      const matchesSearch = !q ||
+        card.dataset.name.includes(q) ||
         item.output.toLowerCase().includes(q) ||
-        item.soil.toLowerCase().includes(q)
-      );
-      const matchesSearch = !q || nameMatch || extraMatch;
+        item.soil.toLowerCase().includes(q) ||
+        (item.prefs || '').toLowerCase().includes(q);
+
+      const matchesTier   = activeTier === 'all' || tier === activeTier;
       const matchesFilter = activeFilter === 'all' ||
-        (activeFilter === 'found' && isFnd) ||
+        (activeFilter === 'found'   && isFnd) ||
         (activeFilter === 'missing' && !isFnd);
 
-      const visible = matchesSearch && matchesFilter;
+      const visible = matchesSearch && matchesTier && matchesFilter;
       card.classList.toggle('hidden', !visible);
       if (visible) anyVisible = true;
     });
@@ -210,17 +259,14 @@ function applyFilter() {
     if (searching) {
       sec.classList.toggle('empty', !anyVisible);
       if (divider) divider.style.display = anyVisible ? 'flex' : 'none';
+    } else {
+      sec.classList.remove('empty');
+      if (divider) divider.style.display = 'none';
     }
   });
 }
 
-// ── TAB CLICKS ───────────────────────────────────────
-document.getElementById('progress').addEventListener('click', e => {
-  const pc = e.target.closest('[data-ptab]');
-  if (pc) showTab(pc.dataset.ptab);
-});
-
-// ── FOUND/MISSING FILTER ─────────────────────────────
+// ── CONTROLS ──────────────────────────────────────────────────────────────────
 document.querySelector('.fg').addEventListener('click', e => {
   const btn = e.target.closest('[data-f]');
   if (!btn) return;
@@ -230,7 +276,6 @@ document.querySelector('.fg').addEventListener('click', e => {
   applyFilter();
 });
 
-// ── SEARCH ───────────────────────────────────────────
 document.getElementById('search').addEventListener('input', e => {
   searchVal = e.target.value;
   applyFilter();
@@ -241,14 +286,14 @@ document.getElementById('sb-clear').addEventListener('click', () => {
   applyFilter();
 });
 
-// ── BURGER MENU ──────────────────────────────────────
+// ── BURGER MENU ───────────────────────────────────────────────────────────────
 document.getElementById('menu-btn').addEventListener('click', e => {
   e.stopPropagation();
   document.getElementById('menu-dropdown').classList.toggle('open');
 });
 document.addEventListener('click', () => document.getElementById('menu-dropdown').classList.remove('open'));
 
-// ── RESET ────────────────────────────────────────────
+// ── RESET ─────────────────────────────────────────────────────────────────────
 document.getElementById('btn-reset').addEventListener('click', () => {
   document.getElementById('modal').classList.add('open');
   document.getElementById('menu-dropdown').classList.remove('open');
@@ -276,19 +321,19 @@ document.getElementById('mx').addEventListener('click', () => {
   document.getElementById('mc').disabled = true;
 });
 
-// ── EXPORT ───────────────────────────────────────────
+// ── EXPORT ────────────────────────────────────────────────────────────────────
 document.getElementById('btn-export').addEventListener('click', () => {
   const entries = [...found].map(id => ({ name: DATA[id].n, foundAt: foundDates[id] || null }));
-  const blob = new Blob([JSON.stringify({ version: 1, found: entries }, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+  const blob = new Blob([JSON.stringify({ version: 2, found: entries }, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
   a.href = url; a.download = `cropsnh-${new Date().toISOString().slice(0,10)}.json`;
   a.click(); URL.revokeObjectURL(url);
   document.getElementById('menu-dropdown').classList.remove('open');
   showToast('Exported ✓');
 });
 
-// ── IMPORT ───────────────────────────────────────────
+// ── IMPORT ────────────────────────────────────────────────────────────────────
 document.getElementById('btn-import').addEventListener('click', () => {
   document.getElementById('file-input').click();
   document.getElementById('menu-dropdown').classList.remove('open');
@@ -304,7 +349,7 @@ document.getElementById('file-input').addEventListener('change', e => {
       let imported = 0;
       (data.found || []).forEach(entry => {
         const name = typeof entry === 'string' ? entry : entry.name;
-        const ts = typeof entry === 'object' ? entry.foundAt : null;
+        const ts   = typeof entry === 'object' ? entry.foundAt : null;
         if (nameToIdx[name] !== undefined) {
           found.add(nameToIdx[name]);
           if (ts) foundDates[nameToIdx[name]] = ts;
@@ -312,109 +357,62 @@ document.getElementById('file-input').addEventListener('change', e => {
         }
       });
       save();
+      // Re-sync all cards
       document.querySelectorAll('.card').forEach(card => {
-        const isFnd = found.has(+card.dataset.id);
+        const id   = +card.dataset.id;
+        const isFnd = found.has(id);
         card.classList.toggle('found', isFnd);
         let dateEl = card.querySelector('.cd');
-        if (isFnd && foundDates[+card.dataset.id]) {
+        if (isFnd && foundDates[id]) {
           if (!dateEl) { dateEl = document.createElement('div'); dateEl.className = 'cd'; card.appendChild(dateEl); }
-          dateEl.textContent = formatDate(foundDates[+card.dataset.id]);
+          dateEl.textContent = formatDate(foundDates[id]);
         } else if (dateEl) dateEl.remove();
       });
       document.querySelectorAll('.section').forEach(s => updateSectionStat(s));
       updateAllStats();
       showToast(`Imported ${imported} crops ✓`);
-    } catch(e) { showToast('Invalid file'); }
+    } catch(err) { showToast('Invalid file'); }
     e.target.value = '';
   };
   reader.readAsText(file);
 });
 
-// ── SHARE IMAGE ──────────────────────────────────────
+// ── SHARE IMAGE ───────────────────────────────────────────────────────────────
 document.getElementById('btn-share').addEventListener('click', () => {
-  const grandT = DATA.length;
-  const grandF = found.size;
-  const overall = grandT ? Math.round(grandF / grandT * 100) : 0;
+  const total   = DATA.length;
+  const got     = DATA.filter(d => found.has(d.id)).length;
+  const overall = total ? Math.round(got / total * 100) : 0;
 
-  const tabLabels = { food:'Food', industrial:'Industrial', flowers:'Flowers', bonsai:'Bonsai', stone:'Stone', ore:'Ore & Gem', nether:'Nether', magic:'Magic' };
-  const tabColors = { food:'#4ade80', industrial:'#fb923c', flowers:'#f472b6', bonsai:'#a3e635', stone:'#94a3b8', ore:'#fbbf24', nether:'#f87171', magic:'#c084fc' };
-  const tabDimColors = { food:'#14532d', industrial:'#7c2d00', flowers:'#831843', bonsai:'#365314', stone:'#334155', ore:'#6b4800', nether:'#7f1d1d', magic:'#581c87' };
-
-  const tabStats = TABS.map(tab => {
-    const items = DATA.filter(d => d.tab === tab);
-    const tot = items.length;
-    const got = items.filter(d => found.has(d.id)).length;
-    const pct = tot ? Math.round(got / tot * 100) : 0;
-    return { tab, label: tabLabels[tab], got, tot, pct, color: tabColors[tab], dim: tabDimColors[tab] };
-  });
-
-  const cols = 4, rows = 2;
-  const cellW = 220, cellH = 90, pad = 1, hdrH = 40, sideW = 100;
-  const W = cols * cellW + pad * (cols - 1) + sideW + pad;
-  const H = rows * cellH + pad * (rows - 1) + hdrH;
-
+  const W = 480, H = 120;
   const canvas = document.createElement('canvas');
   canvas.width = W * 2; canvas.height = H * 2;
   const ctx = canvas.getContext('2d');
   ctx.scale(2, 2);
 
-  const bg1 = '#0d0d0d', bg2 = '#141414', bg3 = '#1a1a1a', bg4 = '#222';
-  const border = '#2a2a2a', textCol = '#e8e8e8', text2 = '#999', text3 = '#555';
-  const green = '#4ade80';
+  ctx.fillStyle = '#0d0d0d'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#141414'; ctx.fillRect(0, 0, W, 48);
+  ctx.fillStyle = '#2a2a2a'; ctx.fillRect(0, 47, W, 1);
 
-  ctx.fillStyle = bg1; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = bg2; ctx.fillRect(0, 0, W, hdrH);
-  ctx.fillStyle = border; ctx.fillRect(0, hdrH - 1, W, 1);
-
-  ctx.fillStyle = green; ctx.font = '600 8px DM Sans, sans-serif';
+  ctx.fillStyle = '#4ade80'; ctx.font = '600 8px DM Sans, sans-serif';
   ctx.letterSpacing = '1.5px'; ctx.fillText('GTNH · CROPSNĦ', 16, 14); ctx.letterSpacing = '0px';
-  ctx.fillStyle = textCol; ctx.font = '600 16px DM Sans, sans-serif';
-  ctx.fillText('CropsNH ', 16, 30);
+  ctx.fillStyle = '#e8e8e8'; ctx.font = '600 16px DM Sans, sans-serif';
+  ctx.fillText('CropsNH ', 16, 32);
   const tw = ctx.measureText('CropsNH ').width;
-  ctx.fillStyle = green; ctx.fillText('Tracker', 16 + tw, 30);
-  ctx.fillStyle = text3; ctx.font = '500 10px DM Mono, monospace';
-  const sv = 'GTNH 2.9'; const svW = ctx.measureText(sv).width;
-  ctx.fillText(sv, W - 16 - svW, 30);
+  ctx.fillStyle = '#4ade80'; ctx.fillText('Tracker', 16 + tw, 32);
 
-  tabStats.forEach((s, idx) => {
-    const col = idx % cols, row = Math.floor(idx / cols);
-    const x = col * (cellW + pad), y = hdrH + row * (cellH + pad);
-    ctx.fillStyle = bg1; ctx.fillRect(x, y, cellW, cellH);
-    ctx.fillStyle = text3; ctx.font = '600 9px DM Sans, sans-serif';
-    ctx.letterSpacing = '1px'; ctx.fillText(s.label.toUpperCase(), x + 16, y + 20); ctx.letterSpacing = '0px';
-    const barY = y + 30;
-    ctx.fillStyle = bg4; ctx.beginPath(); ctx.roundRect(x + 16, barY, cellW - 32, 3, 2); ctx.fill();
-    if (s.pct > 0) {
-      const fillW = Math.max(4, (cellW - 32) * s.pct / 100);
-      const grad = ctx.createLinearGradient(x + 16, 0, x + 16 + fillW, 0);
-      grad.addColorStop(0, s.dim); grad.addColorStop(1, s.color);
-      ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(x + 16, barY, fillW, 3, 2); ctx.fill();
-    }
-    ctx.fillStyle = s.color; ctx.font = '500 20px DM Mono, monospace';
-    ctx.fillText(s.got, x + 16, y + 68);
-    const gw = ctx.measureText(s.got).width;
-    ctx.fillStyle = text3; ctx.font = '400 11px DM Mono, monospace';
-    ctx.fillText(` / ${s.tot}`, x + 16 + gw + 2, y + 68);
-    const ps = s.pct + '%'; const pw = ctx.measureText(ps).width;
-    ctx.fillText(ps, x + cellW - 16 - pw, y + 68);
-  });
+  ctx.fillStyle = '#e8e8e8'; ctx.font = '500 28px DM Mono, monospace';
+  ctx.fillText(overall + '%', 16, 88);
+  const pw = ctx.measureText(overall + '%').width;
+  ctx.fillStyle = '#555'; ctx.font = '400 12px DM Mono, monospace';
+  ctx.fillText(`${got} / ${total} crops`, 16 + pw + 10, 88);
 
-  const sx = cols * (cellW + pad);
-  ctx.fillStyle = bg1; ctx.fillRect(sx, hdrH, sideW, H - hdrH);
-  ctx.fillStyle = textCol; ctx.font = '500 24px DM Mono, monospace';
-  const pt = overall + '%'; const ptW = ctx.measureText(pt).width;
-  ctx.fillText(pt, sx + (sideW - ptW) / 2, hdrH + (H - hdrH) / 2 - 4);
-  ctx.fillStyle = text3; ctx.font = '400 11px DM Mono, monospace';
-  const ct = `${grandF} / ${grandT}`; const ctW = ctx.measureText(ct).width;
-  ctx.fillText(ct, sx + (sideW - ctW) / 2, hdrH + (H - hdrH) / 2 + 14);
-  ctx.font = '600 9px DM Sans, sans-serif'; ctx.letterSpacing = '1px';
-  const ov = 'OVERALL'; const ovW = ctx.measureText(ov).width;
-  ctx.fillText(ov, sx + (sideW - ovW) / 2, hdrH + (H - hdrH) / 2 + 30); ctx.letterSpacing = '0px';
-
-  ctx.fillStyle = border;
-  for (let c = 1; c < cols; c++) ctx.fillRect(c * (cellW + pad) - pad, hdrH, pad, H - hdrH);
-  for (let r = 1; r < rows; r++) ctx.fillRect(0, hdrH + r * (cellH + pad) - pad, cols * (cellW + pad) - pad, pad);
-  ctx.fillRect(sx - pad, hdrH, pad, H - hdrH);
+  const barX = 16, barY = 100, barW = W - 32, barH = 4;
+  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 2); ctx.fill();
+  if (overall > 0) {
+    const grad = ctx.createLinearGradient(barX, 0, barX + barW * overall / 100, 0);
+    grad.addColorStop(0, '#14532d'); grad.addColorStop(1, '#4ade80');
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(barX, barY, Math.max(4, barW * overall / 100), barH, 2); ctx.fill();
+  }
 
   canvas.toBlob(blob => {
     const url = URL.createObjectURL(blob);
@@ -426,7 +424,7 @@ document.getElementById('btn-share').addEventListener('click', () => {
   document.getElementById('menu-dropdown').classList.remove('open');
 });
 
-// ── TOAST ────────────────────────────────────────────
+// ── TOAST ─────────────────────────────────────────────────────────────────────
 let toastTimer;
 function showToast(msg, duration = 1500) {
   const t = document.getElementById('toast');
@@ -435,5 +433,7 @@ function showToast(msg, duration = 1500) {
   toastTimer = setTimeout(() => t.classList.remove('show'), duration);
 }
 
-// ── INIT ─────────────────────────────────────────────
+// ── INIT ──────────────────────────────────────────────────────────────────────
+buildTierButtons();
 buildUI();
+updateAllStats();
