@@ -9,6 +9,9 @@ cropsnh-tracker-*.html
 # Temp / scratch
 TEMP/
 
+# Wiki reference (local only)
+wiki.md
+
 # Editor
 .vscode/
 .idea/

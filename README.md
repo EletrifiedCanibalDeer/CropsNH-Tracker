@@ -2,7 +2,7 @@
 
 A crop completion tracker for the **CropsNH** system in [GregTech: New Horizons](https://gtnewhorizons.com/) 2.9.
 
-Track which crops you've bred to **31/31/31** (max Growth / Gain / Resistance stats). Progress is saved automatically in your browser's local storage.
+Track which crops you've bred to max stats (Growth / Gain / Resistance). Progress is saved automatically in your browser's local storage.
 
 ## Live App
 

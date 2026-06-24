@@ -70,7 +70,6 @@ h1 span{color:var(--c-food)}
 .sw input:focus{border-color:var(--c-food-dim);box-shadow:0 0 0 3px var(--c-food-soft)}
 .si{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-3);font-size:13px}
 .fg{display:flex;gap:2px;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r-sm);padding:2px;margin-left:auto}
-.tier-fg{display:flex;gap:2px;background:var(--bg-1);border:1px solid var(--border);border-radius:var(--r-sm);padding:2px;flex-wrap:wrap}
 .fb{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;padding:5px 10px;border:none;border-radius:4px;background:transparent;color:var(--text-3);cursor:pointer}
 .fb:hover{color:var(--text-2);background:var(--bg-2)}
 .fb.on{background:var(--bg-3);color:var(--text)}
@@ -183,16 +182,8 @@ body.searching #search-banner{display:flex}
 
 /* Tags */
 .tags{display:flex;gap:4px;margin-top:2px;flex-wrap:nowrap;overflow:hidden}
-.output-row{margin-top:1px}
+.output-row{margin-top:1px;flex-wrap:wrap}
 .tag{font-size:9px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:1px 5px;border-radius:3px;line-height:1.6;border:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-
-/* Tier tags — colour by tier range */
-.tag.tier-t1,.tag.tier-t2{background:rgba(96,125,139,.15);border-color:#455a64;color:#90a4ae}
-.tag.tier-t3,.tag.tier-t4{color:#81c784;border-color:#2e7d32;background:rgba(76,175,80,.1)}
-.tag.tier-t5,.tag.tier-t6{color:#ffb74d;border-color:#e65100;background:rgba(255,152,0,.1)}
-.tag.tier-t7,.tag.tier-t8{color:#f48fb1;border-color:#880e4f;background:rgba(244,67,54,.08)}
-.tag.tier-t9,.tag.tier-t10{color:#ce93d8;border-color:#6a1b9a;background:rgba(156,39,176,.08)}
-.tag.tier-t11,.tag.tier-t12,.tag.tier-t13,.tag.tier-t16{color:#fff176;border-color:#f57f17;background:rgba(255,235,59,.07)}
 
 /* Soil tags — filled squares with white text */
 .tag.soil{color:#fff;border-color:transparent;letter-spacing:.03em}
@@ -209,10 +200,16 @@ body.searching #search-banner{display:flex}
 .tag.soil-brick     {background:#BF360C}
 
 /* Output tag */
-.tag.output{color:var(--text-3);border-color:var(--border);background:transparent;font-style:normal}
+.tag.output{color:var(--text-2);border-color:#2e2e2e;background:#1e1e1e;font-style:normal;text-transform:none;letter-spacing:.02em}
 
-/* Requirement badge */
-.req-badge{position:absolute;top:4px;right:4px;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:#fbbf24;pointer-events:none;line-height:1.4;cursor:help}
+/* Min Seed Bed tag — voltage tier, amber tint */
+.tag.msb{color:#fbbf24;border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08);text-transform:none;letter-spacing:.03em}
+
+/* Preferences tag — biome tags, single pill, muted blue */
+.tag.prefs{color:#7dd3fc;border-color:rgba(125,211,252,.2);background:rgba(125,211,252,.06);text-transform:none;letter-spacing:.02em;white-space:normal;line-height:1.5}
+.prefs-row{margin-top:2px;flex-wrap:wrap}
+
+/* Requirement badge — unused */
 
 /* Date */
 .cd{position:absolute;bottom:4px;right:4px;font-size:9px;color:var(--text-3);font-family:'DM Mono',monospace}

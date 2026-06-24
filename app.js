@@ -16,55 +16,36 @@ let found = new Set(JSON.parse(localStorage.getItem(LS_KEY) || '[]'));
 let foundDates = JSON.parse(localStorage.getItem(DATES_KEY) || '{}');
 
 const TABS = ['food', 'industrial', 'flowers', 'bonsai', 'stone', 'ore', 'nether', 'magic'];
-let activeTab = 'food', activeFilter = 'all', searchVal = '', activeTier = 'all';
+let activeTab = 'food', activeFilter = 'all', searchVal = '';
 
 function save() {
   localStorage.setItem(LS_KEY, JSON.stringify([...found]));
   localStorage.setItem(DATES_KEY, JSON.stringify(foundDates));
 }
 
-// ── TIER FILTER BUTTONS ──────────────────────────────
-function buildTierButtons() {
-  const tiers = [...new Set(DATA.map(d => d.tier))].sort((a, b) => a - b);
-  const fg = document.getElementById('tier-fg');
-  fg.innerHTML = '<button class="fb on" data-tier="all">All</button>';
-  tiers.forEach(t => {
-    const btn = document.createElement('button');
-    btn.className = 'fb';
-    btn.dataset.tier = t;
-    btn.textContent = 'T' + t;
-    fg.appendChild(btn);
-  });
-  fg.addEventListener('click', e => {
-    const btn = e.target.closest('[data-tier]');
-    if (!btn) return;
-    fg.querySelectorAll('.fb').forEach(b => b.classList.remove('on'));
-    btn.classList.add('on');
-    activeTier = btn.dataset.tier === 'all' ? 'all' : +btn.dataset.tier;
-    applyFilter();
-  });
-}
+// ── TIER FILTER BUTTONS (removed — tiers are now accordion sections) ──
 
 // ── BUILD UI ─────────────────────────────────────────
 function buildUI() {
   const content = document.getElementById('content');
   content.innerHTML = '';
 
-  // Group by tab, then by c (category label) within tab
+  // Group by tab + tier
   const groupMap = new Map();
   DATA.forEach(item => {
-    const key = item.tab + '||' + item.c;
-    if (!groupMap.has(key)) groupMap.set(key, { tab: item.tab, label: item.c, items: [] });
+    const key = item.tab + '||' + item.tier;
+    if (!groupMap.has(key)) groupMap.set(key, { tab: item.tab, tier: item.tier, label: 'Tier ' + item.tier, items: [] });
     groupMap.get(key).items.push(item);
   });
 
   const groups = Array.from(groupMap.values());
-  groups.sort((a, b) => TABS.indexOf(a.tab) - TABS.indexOf(b.tab));
+  groups.sort((a, b) => TABS.indexOf(a.tab) - TABS.indexOf(b.tab) || a.tier - b.tier);
 
   groups.forEach(group => {
     const sec = document.createElement('div');
     sec.className = 'section open';
     sec.dataset.tab = group.tab;
+    sec.dataset.tier = group.tier;
 
     // Search-mode divider pill
     const divider = document.createElement('div');
@@ -85,9 +66,9 @@ function buildUI() {
     const grid = document.createElement('div');
     grid.className = 'grid';
 
-    // Sort items by tier then name
+    // Sort items by name within each tier section
     [...group.items]
-      .sort((a, b) => a.tier - b.tier || a.n.localeCompare(b.n))
+      .sort((a, b) => a.n.localeCompare(b.n))
       .forEach(item => grid.appendChild(createCard(item, sec)));
 
     body.appendChild(grid);
@@ -113,19 +94,19 @@ function createCard(item, sec) {
     'Sand':'sand','Soulsand':'soulsand','Sand+Dirt':'sanddirt','Graveyard':'graveyard',
     'Thaum Logs':'thaumlogs','Dirt+Slimy':'dirtslimy','Brick':'brick'
   }[item.soil] || 'stone';
-  const tierTag = `<span class="tag tier-t${item.tier}">T${item.tier}</span>`;
   const soilTag = `<span class="tag soil soil-${soilClass}">${item.soil}</span>`;
-  const outputTag = `<span class="tag output">${item.output}</span>`;
-  const reqBadge = item.req ? `<span class="req-badge" title="${item.req}">!</span>` : '';
+  const outputTag = item.output.split('/').map(o => `<span class="tag output">${o.trim()}</span>`).join('');
+  const msbTag = item.msb && item.msb !== 'None' ? `<span class="tag msb">${item.msb}</span>` : '';
+  const prefsTag = item.prefs ? `<span class="tag prefs">${item.prefs}</span>` : '';
   const dateStr = foundDates[item.id] ? `<div class="cd">${formatDate(foundDates[item.id])}</div>` : '';
 
   card.innerHTML = `
-    ${reqBadge}
     <div class="dot"></div>
     <div class="ci">
       <div class="cn">${item.n}</div>
-      <div class="tags">${tierTag}${soilTag}</div>
+      <div class="tags">${soilTag}${msbTag}</div>
       <div class="tags output-row">${outputTag}</div>
+      <div class="tags prefs-row">${prefsTag}</div>
     </div>
     ${dateStr}`;
 
@@ -207,7 +188,6 @@ function applyFilter() {
     let anyVisible = false;
     sec.querySelectorAll('.card').forEach(card => {
       const isFnd = found.has(+card.dataset.id);
-      const cardTier = +card.dataset.tier;
       const nameMatch = !q || card.dataset.name.includes(q);
 
       // Check output/soil for search too
@@ -218,12 +198,11 @@ function applyFilter() {
         item.soil.toLowerCase().includes(q)
       );
       const matchesSearch = !q || nameMatch || extraMatch;
-      const matchesTier = activeTier === 'all' || cardTier === activeTier;
       const matchesFilter = activeFilter === 'all' ||
         (activeFilter === 'found' && isFnd) ||
         (activeFilter === 'missing' && !isFnd);
 
-      const visible = matchesSearch && matchesTier && matchesFilter;
+      const visible = matchesSearch && matchesFilter;
       card.classList.toggle('hidden', !visible);
       if (visible) anyVisible = true;
     });
@@ -457,5 +436,4 @@ function showToast(msg, duration = 1500) {
 }
 
 // ── INIT ─────────────────────────────────────────────
-buildTierButtons();
 buildUI();
