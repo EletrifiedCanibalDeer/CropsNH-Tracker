@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Build output
+cropsnh-tracker-*.html
+
+# Temp / scratch
+TEMP/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo

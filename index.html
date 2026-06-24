@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTNH CropsNH Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="hdr">
+  <div>
+    <div class="hdr-eyebrow">GregTech: New Horizons</div>
+    <h1>CropsNH <span>Tracker</span></h1>
+    <div class="hdr-season">GTNH <span class="highlight">2.9</span></div>
+  </div>
+  <button class="ab menu-btn" id="menu-btn">
+    <span class="burger-icon"><span></span><span></span><span></span></span>
+  </button>
+  <div class="menu-dropdown" id="menu-dropdown">
+    <button class="menu-item" id="btn-share">Share image</button>
+    <button class="menu-item" id="btn-export">Export JSON</button>
+    <button class="menu-item" id="btn-import">Import JSON</button>
+    <div class="menu-divider"></div>
+    <button class="menu-item danger" id="btn-reset">Reset all</button>
+    <div class="menu-divider"></div>
+    <a href="https://wiki.gtnewhorizons.com/wiki/CropsNH" target="_blank" rel="noopener" class="menu-item menu-link">Wiki</a>
+    <div class="menu-divider"></div>
+    <div class="menu-version">v1.0 · 31/31/31 only</div>
+  </div>
+</div>
+
+<div id="progress">
+  <div class="pc" data-ptab="food"><div class="pl">Food</div><div class="pt"><div class="pf food" id="pf-food"></div></div><div class="pn food"><strong id="pn-food">0</strong><span class="of">/ <span id="pt-food">0</span></span><span class="pct" id="pp-food">0%</span></div></div>
+  <div class="pc" data-ptab="industrial"><div class="pl">Industrial</div><div class="pt"><div class="pf industrial" id="pf-industrial"></div></div><div class="pn industrial"><strong id="pn-industrial">0</strong><span class="of">/ <span id="pt-industrial">0</span></span><span class="pct" id="pp-industrial">0%</span></div></div>
+  <div class="pc" data-ptab="flowers"><div class="pl">Flowers</div><div class="pt"><div class="pf flowers" id="pf-flowers"></div></div><div class="pn flowers"><strong id="pn-flowers">0</strong><span class="of">/ <span id="pt-flowers">0</span></span><span class="pct" id="pp-flowers">0%</span></div></div>
+  <div class="pc" data-ptab="bonsai"><div class="pl">Bonsai</div><div class="pt"><div class="pf bonsai" id="pf-bonsai"></div></div><div class="pn bonsai"><strong id="pn-bonsai">0</strong><span class="of">/ <span id="pt-bonsai">0</span></span><span class="pct" id="pp-bonsai">0%</span></div></div>
+  <div class="pc" data-ptab="stone"><div class="pl">Stone</div><div class="pt"><div class="pf stone" id="pf-stone"></div></div><div class="pn stone"><strong id="pn-stone">0</strong><span class="of">/ <span id="pt-stone">0</span></span><span class="pct" id="pp-stone">0%</span></div></div>
+  <div class="pc" data-ptab="ore"><div class="pl">Ore & Gem</div><div class="pt"><div class="pf ore" id="pf-ore"></div></div><div class="pn ore"><strong id="pn-ore">0</strong><span class="of">/ <span id="pt-ore">0</span></span><span class="pct" id="pp-ore">0%</span></div></div>
+  <div class="pc" data-ptab="nether"><div class="pl">Nether</div><div class="pt"><div class="pf nether" id="pf-nether"></div></div><div class="pn nether"><strong id="pn-nether">0</strong><span class="of">/ <span id="pt-nether">0</span></span><span class="pct" id="pp-nether">0%</span></div></div>
+  <div class="pc" data-ptab="magic"><div class="pl">Magic</div><div class="pt"><div class="pf magic" id="pf-magic"></div></div><div class="pn magic"><strong id="pn-magic">0</strong><span class="of">/ <span id="pt-magic">0</span></span><span class="pct" id="pp-magic">0%</span></div></div>
+  <div class="ptotal"><div class="ptnum" id="total-pct">0%</div><div class="ptcount" id="total-count">0 / 0</div><div class="ptlbl">Overall</div></div>
+</div>
+
+<div id="controls">
+  <div class="sw"><span class="si">⌕</span><input type="text" id="search" placeholder="Search all crops…" autocomplete="off"></div>
+  <div class="fg">
+    <button class="fb on" data-f="all">All</button>
+    <button class="fb" data-f="found">Done</button>
+    <button class="fb" data-f="missing">Todo</button>
+  </div>
+  <div class="tier-fg" id="tier-fg">
+    <button class="fb on" data-tier="all">All Tiers</button>
+  </div>
+  <input type="file" id="file-input" accept=".json" style="display:none">
+</div>
+
+<div id="search-banner"><span class="sb-icon">⌕</span><span class="sb-text">Searching across all categories</span><button class="sb-clear" id="sb-clear">Clear search</button></div>
+
+<div id="content"></div>
+<div id="footer">Click crop to mark as 31/31/31 · Auto-saved in browser</div>
+<div id="toast"></div>
+<div id="modal">
+  <div class="mbox">
+    <h2>Reset all progress?</h2>
+    <p>All completed crops will be cleared. This cannot be undone.</p>
+    <label class="mcheck"><input type="checkbox" id="reset-confirm-check"><span>I understand this will delete all my progress</span></label>
+    <div class="mbtns"><button class="mbtn red" id="mc" disabled>Reset everything</button><button class="mbtn" id="mx">Cancel</button></div>
+  </div>
+</div>
+
+<script src="crops-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
