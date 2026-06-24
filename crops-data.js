@@ -18,7 +18,7 @@ window.RAW_DATA = [
   {n:'Vine',          tier:2,  soil:'Farmland',   output:'Vines',                          msb:'None', prefs:'Lush, Wet, Jungle',           pools:['green','tendrilly','climbable']},
   {n:'Brown Mushroom',tier:1,  soil:'Dirt',       output:'Mushroom',                       msb:'None', prefs:'Mushroom, Wet, Swamp',        pools:['brown','food','mushroom']},
   {n:'Red Mushroom',  tier:2,  soil:'Dirt',       output:'Mushroom',                       msb:'None', prefs:'Mushroom, Wet, Swamp',        pools:['red','food','mushroom']},
-  {n:'Netherwart',    tier:5,  soil:'Soulsand',   output:'Nether Wart',                    msb:'None', prefs:'Hot, Nether',                 pools:['red','nether','ingredient','soulsand']},
+  {n:'Netherwart',    tier:5,  soil:'Soulsand',   output:' Nether Wart',                    msb:'None', prefs:'Hot, Nether',                 pools:['red','nether','ingredient','soulsand']},
   {n:'Waterlily',     tier:2,  soil:'Farmland',   output:'Lily Pad/Pink Dye',              msb:'None', prefs:'Wet, Swamp, River',           pools:['blue','water','green']},
 
   // ── VANILLA FLOWERS ──────────────────────────────────────────────────────

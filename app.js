@@ -105,7 +105,7 @@ function buildUI() {
 
 function buildSection(poolId, label, members, openByDefault) {
   const sec = document.createElement('div');
-  sec.className = 'section' + (openByDefault ? ' open' : '');
+  sec.className = 'section open'; // default open
   sec.dataset.pool = poolId;
 
   // Search divider pill
@@ -377,51 +377,16 @@ document.getElementById('file-input').addEventListener('change', e => {
   reader.readAsText(file);
 });
 
-// ── SHARE IMAGE ───────────────────────────────────────────────────────────────
-document.getElementById('btn-share').addEventListener('click', () => {
-  const total   = DATA.length;
-  const got     = DATA.filter(d => found.has(d.id)).length;
-  const overall = total ? Math.round(got / total * 100) : 0;
-
-  const W = 480, H = 120;
-  const canvas = document.createElement('canvas');
-  canvas.width = W * 2; canvas.height = H * 2;
-  const ctx = canvas.getContext('2d');
-  ctx.scale(2, 2);
-
-  ctx.fillStyle = '#0d0d0d'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#141414'; ctx.fillRect(0, 0, W, 48);
-  ctx.fillStyle = '#2a2a2a'; ctx.fillRect(0, 47, W, 1);
-
-  ctx.fillStyle = '#4ade80'; ctx.font = '600 8px DM Sans, sans-serif';
-  ctx.letterSpacing = '1.5px'; ctx.fillText('GTNH · CROPSNĦ', 16, 14); ctx.letterSpacing = '0px';
-  ctx.fillStyle = '#e8e8e8'; ctx.font = '600 16px DM Sans, sans-serif';
-  ctx.fillText('CropsNH ', 16, 32);
-  const tw = ctx.measureText('CropsNH ').width;
-  ctx.fillStyle = '#4ade80'; ctx.fillText('Tracker', 16 + tw, 32);
-
-  ctx.fillStyle = '#e8e8e8'; ctx.font = '500 28px DM Mono, monospace';
-  ctx.fillText(overall + '%', 16, 88);
-  const pw = ctx.measureText(overall + '%').width;
-  ctx.fillStyle = '#555'; ctx.font = '400 12px DM Mono, monospace';
-  ctx.fillText(`${got} / ${total} crops`, 16 + pw + 10, 88);
-
-  const barX = 16, barY = 100, barW = W - 32, barH = 4;
-  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 2); ctx.fill();
-  if (overall > 0) {
-    const grad = ctx.createLinearGradient(barX, 0, barX + barW * overall / 100, 0);
-    grad.addColorStop(0, '#14532d'); grad.addColorStop(1, '#4ade80');
-    ctx.fillStyle = grad; ctx.beginPath(); ctx.roundRect(barX, barY, Math.max(4, barW * overall / 100), barH, 2); ctx.fill();
-  }
-
-  canvas.toBlob(blob => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url;
-    a.download = `cropsnh-${new Date().toISOString().slice(0,10)}.png`;
-    a.click(); URL.revokeObjectURL(url);
-    showToast('Image saved ✓');
+// ── COLLAPSE / EXPAND ALL ─────────────────────────────────────────────────────
+let allCollapsed = false;
+document.getElementById('btn-toggle-all').addEventListener('click', () => {
+  allCollapsed = !allCollapsed;
+  document.querySelectorAll('.section').forEach(sec => {
+    sec.classList.toggle('open', !allCollapsed);
   });
-  document.getElementById('menu-dropdown').classList.remove('open');
+  const btn = document.getElementById('btn-toggle-all');
+  btn.textContent = allCollapsed ? '⊞ Expand all' : '⊟ Collapse all';
+  btn.title = allCollapsed ? 'Expand all' : 'Collapse all';
 });
 
 // ── TOAST ─────────────────────────────────────────────────────────────────────
